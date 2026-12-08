@@ -42,6 +42,13 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Verification
+
+```bash
+python3 scripts/check_zh_hk.py
+python3 scripts/test_core.py
+```
+
 ---
 
 Furry Green Pets · family learning tooling

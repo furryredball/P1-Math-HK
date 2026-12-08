@@ -1,0 +1,160 @@
+/* A4 Portrait Worksheets */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 15mm;
+  }
+
+  body {
+    display: block;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+  }
+
+  .app-root, .modal-overlay {
+    display: none !important;
+  }
+
+  #printWorksheetContainer {
+    display: block !important;
+    width: 100%;
+    background: #fff;
+  }
+
+  .ws-header {
+    border-bottom: 2px solid #000;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: flex-end;
+  }
+
+  .ws-title {
+    font-size: 17pt;
+    font-weight: 900;
+  }
+
+  .ws-meta-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed #666;
+    padding: 8px 0;
+    margin-bottom: 16px;
+    font-size: 10pt;
+    font-weight: 700;
+    gap: 10px;
+  }
+
+  .ws-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .ws-q-num { font-weight: 900; font-size: 10pt; }
+  .ws-q-zh { font-size: 12pt; font-weight: 800; line-height: 1.6; margin: 4px 0; }
+  .ws-q-en { font-size: 10pt; color: #444; margin-bottom: 10px; }
+  .ws-work-box { display: flex; gap: 12px; margin-top: 8px; }
+
+  .ws-scratchpad {
+    flex: 1;
+    min-width: 0;
+    height: 90px;
+    border: 1px dashed #999;
+    border-radius: 6px;
+    padding: 6px;
+    font-size: 9pt;
+    color: #666;
+  }
+
+  .ws-ans-zone {
+    width: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 10pt;
+    font-weight: 800;
+  }
+
+  .ws-line {
+    border-bottom: 1.5px solid #000;
+    display: inline-block;
+    min-width: 85px;
+    margin: 0 4px;
+  }
+
+  .ws-print-tenframe {
+    display: inline-grid;
+    grid-template-columns: repeat(5, 17px);
+    grid-template-rows: repeat(2, 17px);
+    gap: 2px;
+    border: 1px solid #000;
+    padding: 2px;
+    margin: 6px 6px 0 0;
+  }
+
+  .ws-print-tf-cell {
+    border: 1px solid #aaa;
+    width: 17px;
+    height: 17px;
+  }
+
+  .ws-mcq {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 16px;
+    margin: 8px 0;
+    font-size: 10pt;
+  }
+
+  .ws-mcq-circle {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1px solid #000;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+
+  .ws-answer-page {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .ws-answers-header {
+    font-size: 15pt;
+    font-weight: 900;
+    margin: 10px 0 12px;
+    border-bottom: 2px solid #000;
+    padding-bottom: 6px;
+  }
+
+  .ws-answer-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    line-height: 1.5;
+  }
+
+  .ws-answer-table th, .ws-answer-table td {
+    border: 1px solid #999;
+    padding: 6px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .ws-answer-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .ws-answer-table thead {
+    display: table-header-group;
+  }
+}

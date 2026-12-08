@@ -52,7 +52,7 @@ def iter_target_files(args):
         p
         for p in REPO_ROOT.rglob("*")
         if p.is_file()
-        and p.suffix in {".html", ".md"}
+        and p.suffix in {".html", ".md", ".js"}
         and ".git" not in p.parts
     )
 
