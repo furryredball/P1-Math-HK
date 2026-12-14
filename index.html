@@ -516,7 +516,7 @@ footer{
       <input type="radio" name="printMode" value="10topic">
       <span>
         <strong>📚 當前範疇 10 題 · 10 questions from this section</strong>
-        <small>P2 會跟隨所選題型，例如「除法分組」。For P2, uses the selected topic.</small>
+        <small>P2 會跟隨所選題型，例如「除法分組」。同一張卷不重複題目；題目不足 10 題就只印現有的。For P2, uses the selected topic. A sheet never repeats a question, and a shorter section prints short.</small>
       </span>
     </label>
 
@@ -566,8 +566,8 @@ footer{
       Accuracy is per answer attempt, not first-attempt accuracy. Revisiting a solved question does not earn another star.
     </p>
     <p class="helper-note">
-      星星與統計會盡可能儲存在此瀏覽器。題目歷史與工具進度只保留至重新載入。
-      <br>Scores are saved locally when available; question history lasts until reload.
+      星星與統計會儲存在此瀏覽器。返回上一題和工具進度只保留至重新載入。同一範疇（P2 按題型分開）會先把每題出示一次，才會再出現；重新載入後仍然有效。
+      <br>Scores are saved in this browser. Back-button history and helper progress last until reload. Within a section, and within each P2 topic, every distinct question is shown once before any repeat, including after reload.
     </p>
     <p id="storageNotice" hidden>此瀏覽器未能儲存紀錄，今次成績仍可繼續使用。Local saving is unavailable; session scores still work.</p>
 
@@ -587,8 +587,9 @@ footer{
    Utilities
    ========================================================== */
 const $ = id => document.getElementById(id);
+/* QUESTION_POOL_START */
+"use strict";
 const randInt = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
-const pickOne = list => list[randInt(0,list.length-1)];
 
 function shuffleArray(list){
   const copy=[...list];
@@ -714,10 +715,11 @@ const CONCEPT_ASKS=[
    solution = worked explanation for answer key
    ========================================================== */
 const ProceduralGenerator={
-  p1_num(){
-    const type=pickOne(["make10","break10","missing"]);
+  p1_num(qid){
+    const parts=qid.split(":");
+    const type=parts[0];
     if(type==="make10"){
-      const a=randInt(6,9), b=randInt(11-a,9), total=a+b;
+      const a=+parts[1], b=+parts[2], total=a+b;
       return numericQuestion({
         level:"P1 湊十進位加法 · Make-10 Addition",
         zh:`計算：${a} + ${b} = ?`,
@@ -730,7 +732,7 @@ const ProceduralGenerator={
       },total,[total-1,total+1,total-2]);
     }
     if(type==="break10"){
-      const a=randInt(11,18), b=randInt(a-9,9), answer=a-b;
+      const a=+parts[1], b=+parts[2], answer=a-b;
       return numericQuestion({
         level:"P1 破十減法 · Break-10 Subtraction",
         zh:`計算：${a} − ${b} = ?`,
@@ -742,7 +744,7 @@ const ProceduralGenerator={
         solutionEn:`Split ${a} into 10 and ${a-10}. Calculate (10 − ${b}) + ${a-10} = ${answer}.`
       },answer,[answer+1,answer-1,10+b-(a-10)]);
     }
-    const a=randInt(5,9), missing=randInt(4,9), total=a+missing;
+    const a=+parts[1], missing=+parts[2], total=a+missing;
     return numericQuestion({
       level:"P1 未知加數 · Missing Addend",
       zh:`填空：${a} + [ ? ] = ${total}`,
@@ -755,10 +757,11 @@ const ProceduralGenerator={
     },missing,[total+a,missing+1,missing-1]);
   },
 
-  p1_word(){
-    const type=pickOne(["comparison","bus","money"]);
+  p1_word(qid){
+    const parts=qid.split(":");
+    const type=parts[0];
     if(type==="comparison"){
-      const a=randInt(7,14), diff=randInt(4,8), answer=a+diff;
+      const a=+parts[1], diff=+parts[2], answer=a+diff;
       return numericQuestion({
         level:"P1 比較型應用題 · Comparison",
         zh:`小華有 ${a} 粒士多啤梨，小華比小明少 ${diff} 粒。小明有士多啤梨多少粒？`,
@@ -775,7 +778,7 @@ const ProceduralGenerator={
       },answer,[Math.max(1,a-diff),answer+1,answer-1],"粒","strawberries");
     }
     if(type==="bus"){
-      const start=randInt(20,32), off=randInt(6,10), on=randInt(5,12);
+      const start=+parts[1], off=+parts[2], on=+parts[3];
       const answer=start-off+on;
       return numericQuestion({
         level:"P2 兩步應用題 · Two-Step Word Problem",
@@ -792,7 +795,7 @@ const ProceduralGenerator={
         solutionEn:`${start} − ${off} = ${start-off}; ${start-off} + ${on} = ${answer} passengers.`
       },answer,[start-off,start+off+on,answer-2],"人","people");
     }
-    const a=randInt(12,22), b=randInt(11,18), total=a+b, answer=50-total;
+    const a=+parts[1], b=+parts[2], total=a+b, answer=50-total;
     return numericQuestion({
       level:"P2 香港貨幣與找續 · HK Money & Change",
       zh:`果汁售 ${a} 元，餅乾售 ${b} 元。付一張 50 元紙幣，應找回多少元？`,
@@ -809,13 +812,14 @@ const ProceduralGenerator={
     },answer,[answer+10,total,answer-2],"元","dollars");
   },
 
-  p2_adv(topic="mixed",sample=false){
-    const mode=topic==="mixed"?pickOne(["sub","mul","share","group"]):topic;
+  p2_adv(qid){
+    const parts=qid.split(":");
+    const mode=parts[0];
     if(mode==="sub"){
-      const at=sample?5:randInt(3,9);
-      const ao=sample?3:randInt(0,8);
-      const bt=sample?2:randInt(1,at-1);
-      const bo=sample?9:randInt(ao+1,9);
+      const at=+parts[1];
+      const ao=+parts[2];
+      const bt=+parts[3];
+      const bo=+parts[4];
       const a=at*10+ao, b=bt*10+bo, answer=a-b;
       const swap=(at-bt)*10+(bo-ao);
       return numericQuestion({
@@ -830,7 +834,7 @@ const ProceduralGenerator={
       },answer,[swap,answer+10,answer-1,answer+1]);
     }
     if(mode==="mul"){
-      const per=randInt(2,5), groups=randInt(2,7), answer=per*groups;
+      const per=+parts[1], groups=+parts[2], answer=per*groups;
       return numericQuestion({
         level:"P2 乘法分組 · Multiplication Groups",
         zh:`每隻蒸籠有 ${per} 件點心，${groups} 隻蒸籠共有多少件？（${per} × ${groups} = ?）`,
@@ -842,7 +846,7 @@ const ProceduralGenerator={
         solutionEn:`${groups} groups of ${per}: ${Array(groups).fill(per).join(" + ")} = ${answer}.`
       },answer,[per+groups,answer+per,answer-per],"件","pieces");
     }
-    const d=randInt(2,5), k=randInt(2,5), total=d*k;
+    const d=+parts[1], k=+parts[2], total=d*k;
     const sharing=mode==="share";
     return numericQuestion({
       level:sharing?"P2 除法平分 · Division: Sharing":"P2 除法分組 · Division: Grouping",
@@ -868,10 +872,11 @@ const ProceduralGenerator={
     },k,[d,k+1,k-1,total-d,k+2],sharing?"塊":"組",sharing?"cookies":"groups");
   },
 
-  olympiad(){
-    const type=pickOne(["queue","sawing","age"]);
+  olympiad(qid){
+    const parts=qid.split(":");
+    const type=parts[0];
     if(type==="queue"){
-      const front=randInt(4,8), back=randInt(4,7), answer=front+back-1;
+      const front=+parts[1], back=+parts[2], answer=front+back-1;
       return numericQuestion({
         level:"🏆 奧數：排隊重疊 · Queue Logic",isOlympiad:true,
         zh:`小朋友排隊買雪糕。Furry Red Ball 由前數排第 ${front}，由後數排第 ${back}。這隊共有多少人？`,
@@ -885,7 +890,7 @@ const ProceduralGenerator={
       },answer,[front+back,answer-1,answer+2],"人","people");
     }
     if(type==="sawing"){
-      const pieces=randInt(3,6), minutes=randInt(2,4), cuts=pieces-1, answer=cuts*minutes;
+      const pieces=+parts[1], minutes=+parts[2], cuts=pieces-1, answer=cuts*minutes;
       return numericQuestion({
         level:"🏆 奧數：鋸木間隔 · Interval Logic",isOlympiad:true,
         zh:`一條木頭逐刀鋸成 ${pieces} 段，不疊起來鋸。每鋸一次要 ${minutes} 分鐘，一共要多少分鐘？`,
@@ -898,7 +903,7 @@ const ProceduralGenerator={
         solutionEn:`Cuts: ${pieces} − 1 = ${cuts}. Time: ${cuts} × ${minutes} = ${answer} minutes.`
       },answer,[pieces*minutes,answer-minutes,answer+1],"分鐘","minutes");
     }
-    const gap=randInt(3,6), later=randInt(4,9);
+    const gap=+parts[1], later=+parts[2];
     return numericQuestion({
       level:"🏆 奧數：年齡差不變 · Age Difference",isOlympiad:true,
       zh:`今年哥哥比妹妹大 ${gap} 歲。${later} 年後，哥哥比妹妹大多少歲？`,
@@ -915,9 +920,11 @@ const ProceduralGenerator={
     },gap,[gap+later,later,gap+1],"歲","years");
   },
 
-  shapes3d(){
-    if(Math.random()<.45){
-      const c=pickOne(CONCEPT_ASKS);
+  shapes3d(qid){
+    const parts=qid.split(":");
+    const kind=parts[0];
+    if(kind==="concept"){
+      const c=CONCEPT_ASKS[+parts[1]];
       const keys=shuffleArray([c.key,...shuffleArray(SHAPE_KEYS.filter(k=>k!==c.key)).slice(0,3)]);
       return {
         level:"3D 圖形概念 · Shape Properties",
@@ -928,14 +935,13 @@ const ProceduralGenerator={
         solutionZh:c.solutionZh,solutionEn:c.solutionEn
       };
     }
-    const key=pickOne(SHAPE_KEYS), s=SHAPE_LIB[key];
-    const type=pickOne(["flat","curved","vertices","edges","everyday"]);
+    const key=parts[1], s=SHAPE_LIB[key];
     const base={
       helperType:"threejs",shapeKey:key,printOptions:true,
       solutionZh:`${s.zh}有 ${s.flat} 個平面、${s.curved} 個曲面、${s.vertices} 個頂點和 ${s.edges} 條直棱。`,
       solutionEn:`A ${s.en.toLowerCase()} has ${s.flat} flat faces, ${s.curved} curved surfaces, ${s.vertices} vertices and ${s.edges} straight edges.`
     };
-    if(type==="everyday"){
+    if(kind==="everyday"){
       const item=k=>`${SHAPE_LIB[k].itemZh}（${SHAPE_LIB[k].itemEn}）`;
       return {
         ...base,level:"3D 圖形辨認 · Everyday Shapes",
@@ -949,6 +955,7 @@ const ProceduralGenerator={
         solutionEn:`A ${s.itemEn} is an example. ${base.solutionEn}`
       };
     }
+    const type=parts[2];
     const labels={
       flat:["平面","flat faces","轉動圖形，逐個數平坦的面。","Rotate the solid and count each flat face once."],
       curved:["曲面","curved surfaces","留意彎曲而不是平坦的表面。","Look for curved rather than flat surfaces."],
@@ -964,6 +971,224 @@ const ProceduralGenerator={
     },s[type],[s[type]+1,s[type]-1,s[type]+2,s[type]-2,0]);
   }
 };
+
+/* ==========================================================
+   No-repeat pools
+   A section, and each P2 topic, is one finite pool. Practice
+   shows every distinct question once before any of them returns.
+   The cycle is kept in localStorage, so a reload continues it.
+   A worksheet samples without replacement and does not pad a
+   short pool by repeating a question.
+   Bounds here are the ones check-questions.js counts.
+   ========================================================== */
+const SEEN_STORAGE_KEY="redball_seen_v1";
+const P2_SAMPLE_ID="sub:5:3:2:9";
+let seenMemory=null;
+
+function p1NumIds(){
+  const ids=[];
+  for(let a=6;a<=9;a++){
+    for(let b=11-a;b<=9;b++) ids.push(`make10:${a}:${b}`);
+  }
+  for(let a=11;a<=18;a++){
+    for(let b=a-9;b<=9;b++) ids.push(`break10:${a}:${b}`);
+  }
+  for(let a=5;a<=9;a++){
+    for(let missing=4;missing<=9;missing++) ids.push(`missing:${a}:${missing}`);
+  }
+  return ids;
+}
+function p1WordIds(){
+  const ids=[];
+  for(let a=7;a<=14;a++){
+    for(let diff=4;diff<=8;diff++) ids.push(`comparison:${a}:${diff}`);
+  }
+  for(let start=20;start<=32;start++){
+    for(let off=6;off<=10;off++){
+      for(let on=5;on<=12;on++) ids.push(`bus:${start}:${off}:${on}`);
+    }
+  }
+  for(let a=12;a<=22;a++){
+    for(let b=11;b<=18;b++) ids.push(`money:${a}:${b}`);
+  }
+  return ids;
+}
+function p2SubIds(){
+  const ids=[];
+  for(let at=3;at<=9;at++){
+    for(let ao=0;ao<=8;ao++){
+      for(let bt=1;bt<=at-1;bt++){
+        for(let bo=ao+1;bo<=9;bo++) ids.push(`sub:${at}:${ao}:${bt}:${bo}`);
+      }
+    }
+  }
+  return ids;
+}
+function p2MulIds(){
+  const ids=[];
+  for(let per=2;per<=5;per++){
+    for(let groups=2;groups<=7;groups++) ids.push(`mul:${per}:${groups}`);
+  }
+  return ids;
+}
+function p2DivIds(prefix){
+  const ids=[];
+  for(let d=2;d<=5;d++){
+    for(let k=2;k<=5;k++) ids.push(`${prefix}:${d}:${k}`);
+  }
+  return ids;
+}
+function olympiadIds(){
+  const ids=[];
+  for(let front=4;front<=8;front++){
+    for(let back=4;back<=7;back++) ids.push(`queue:${front}:${back}`);
+  }
+  for(let pieces=3;pieces<=6;pieces++){
+    for(let minutes=2;minutes<=4;minutes++) ids.push(`sawing:${pieces}:${minutes}`);
+  }
+  for(let gap=3;gap<=6;gap++){
+    for(let later=4;later<=9;later++) ids.push(`age:${gap}:${later}`);
+  }
+  return ids;
+}
+function shapes3dIds(){
+  const ids=[];
+  CONCEPT_ASKS.forEach((_,index)=>ids.push(`concept:${index}`));
+  SHAPE_KEYS.forEach(key=>{
+    ids.push(`everyday:${key}`);
+    ["flat","curved","vertices","edges"].forEach(type=>{
+      ids.push(`count:${key}:${type}`);
+    });
+  });
+  return ids;
+}
+function catalogIds(poolId){
+  let ids;
+  switch(poolId){
+    case "p1_num": ids=p1NumIds(); break;
+    case "p1_word": ids=p1WordIds(); break;
+    case "p2_adv:sub": ids=p2SubIds(); break;
+    case "p2_adv:mul": ids=p2MulIds(); break;
+    case "p2_adv:share": ids=p2DivIds("share"); break;
+    case "p2_adv:group": ids=p2DivIds("group"); break;
+    case "p2_adv:mixed":
+      ids=["sub","mul","share","group"].flatMap(topic=>catalogIds("p2_adv:"+topic));
+      break;
+    case "olympiad": ids=olympiadIds(); break;
+    case "shapes3d": ids=shapes3dIds(); break;
+    default: throw new Error("Unknown pool "+poolId);
+  }
+  if(new Set(ids).size!==ids.length) throw new Error("Duplicate ids in "+poolId);
+  return ids;
+}
+function poolIdFor(mod,topic){
+  if(mod==="p2_adv") return "p2_adv:"+(topic||"mixed");
+  return mod;
+}
+function buildQuestion(qid){
+  const kind=qid.split(":")[0];
+  let q;
+  if(kind==="make10"||kind==="break10"||kind==="missing") q=ProceduralGenerator.p1_num(qid);
+  else if(kind==="comparison"||kind==="bus"||kind==="money") q=ProceduralGenerator.p1_word(qid);
+  else if(kind==="sub"||kind==="mul"||kind==="share"||kind==="group") q=ProceduralGenerator.p2_adv(qid);
+  else if(kind==="queue"||kind==="sawing"||kind==="age") q=ProceduralGenerator.olympiad(qid);
+  else if(kind==="concept"||kind==="everyday"||kind==="count") q=ProceduralGenerator.shapes3d(qid);
+  else throw new Error("Unknown question "+qid);
+  if(!q||!q.zh||!q.en) throw new Error("Empty question "+qid);
+  q.qid=qid;
+  return q;
+}
+function stemKey(q){
+  return q.zh+"\n"+q.en;
+}
+function readSeenMap(){
+  if(seenMemory) return seenMemory;
+  seenMemory={};
+  try{
+    const raw=localStorage.getItem(SEEN_STORAGE_KEY);
+    const saved=raw?JSON.parse(raw):{};
+    if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
+      Object.keys(saved).forEach(key=>{
+        if(Array.isArray(saved[key])){
+          seenMemory[key]=saved[key].filter(id=>typeof id==="string");
+        }
+      });
+    }
+  }catch(error){
+    seenMemory={};
+  }
+  return seenMemory;
+}
+function loadSeen(poolId){
+  const list=readSeenMap()[poolId];
+  return Array.isArray(list)?list.slice():[];
+}
+function saveSeen(poolId,list){
+  readSeenMap()[poolId]=list.slice();
+  try{localStorage.setItem(SEEN_STORAGE_KEY,JSON.stringify(seenMemory));}
+  catch(error){}
+}
+function clearSeenState(){
+  seenMemory={};
+  try{localStorage.removeItem(SEEN_STORAGE_KEY);}catch(error){}
+}
+function drawQuestion(poolId,options){
+  const ids=catalogIds(poolId);
+  if(!ids.length) throw new Error("Empty pool "+poolId);
+  const allow=new Set(ids);
+  const seen=loadSeen(poolId).filter(id=>allow.has(id));
+  const seenSet=new Set(seen);
+  let remaining=ids.filter(id=>!seenSet.has(id));
+  // A finished cycle may start again. Do not force a preferred
+  // question on that restart, or the same one can lead every cycle.
+  const restarting=remaining.length===0;
+  if(restarting) remaining=ids.slice();
+  const prefer=options&&options.prefer;
+  const qid=!restarting&&prefer&&remaining.includes(prefer)
+    ?prefer
+    :remaining[randInt(0,remaining.length-1)];
+  saveSeen(poolId,restarting?[qid]:seen.concat(qid));
+  return buildQuestion(qid);
+}
+function uniqueByIdentity(questions){
+  const seenQid=new Set();
+  const seenStem=new Set();
+  const out=[];
+  questions.forEach(q=>{
+    const stem=stemKey(q);
+    if(seenQid.has(q.qid)||seenStem.has(stem)) return;
+    seenQid.add(q.qid);
+    seenStem.add(stem);
+    out.push(q);
+  });
+  return out;
+}
+function takeDistinctQuestions(poolId,count){
+  const ids=shuffleArray(catalogIds(poolId));
+  const n=Math.max(0,Math.min(Number(count)||0,ids.length));
+  return uniqueByIdentity(ids.slice(0,n).map(buildQuestion));
+}
+function sectionPrintQuestions(mod,topic,count){
+  return takeDistinctQuestions(poolIdFor(mod,topic),count);
+}
+function mixedPrintQuestions(){
+  return uniqueByIdentity([
+    ...takeDistinctQuestions("p1_num",2),
+    ...takeDistinctQuestions("p1_word",2),
+    ...takeDistinctQuestions("p2_adv:sub",1),
+    ...takeDistinctQuestions("p2_adv:mul",1),
+    ...takeDistinctQuestions("p2_adv:share",1),
+    ...takeDistinctQuestions("p2_adv:group",1),
+    ...takeDistinctQuestions("olympiad",1),
+    ...takeDistinctQuestions("shapes3d",1)
+  ]);
+}
+Object.assign(globalThis,{
+  catalogIds,buildQuestion,drawQuestion,takeDistinctQuestions,
+  sectionPrintQuestions,mixedPrintQuestions,poolIdFor,stemKey,
+  clearSeenState,SEEN_STORAGE_KEY,P2_SAMPLE_ID
+});
+/* QUESTION_POOL_END */
 
 /* ==========================================================
    App and per-question state
@@ -1019,21 +1244,14 @@ function stateOf(q){
   return q.state;
 }
 
-function makeQuestion(mod,topic){
-  return mod==="p2_adv"
-    ?ProceduralGenerator.p2_adv(topic||"mixed")
-    :ProceduralGenerator[mod]();
-}
-
 function generateAndPushQuestion(){
-  let q;
-  if(currentMod==="p2_adv"){
-    const sample=questionHistory.p2_adv.length===0&&p2Mode==="sub";
-    q=ProceduralGenerator.p2_adv(p2Mode,sample);
-    q.practiceTopic=p2Mode;
-  }else{
-    q=ProceduralGenerator[currentMod]();
-  }
+  const poolId=poolIdFor(currentMod,p2Mode);
+  // The first subtraction question of a new cycle is the worked
+  // example 53 − 29, and only when it has not already been shown.
+  const prefer=currentMod==="p2_adv"&&p2Mode==="sub"&&questionHistory.p2_adv.length===0
+    ?P2_SAMPLE_ID:"";
+  const q=drawQuestion(poolId,prefer?{prefer}:undefined);
+  if(currentMod==="p2_adv") q.practiceTopic=p2Mode;
   questionHistory[currentMod].push(q);
   historyCursor[currentMod]=questionHistory[currentMod].length-1;
   renderQuestion();
@@ -1840,20 +2058,6 @@ document.querySelectorAll(".modal-overlay").forEach(modal=>{
 /* ==========================================================
    Worksheets
    ========================================================== */
-function mixedPrintQuestions(){
-  return [
-    ProceduralGenerator.p1_num(),
-    ProceduralGenerator.p1_num(),
-    ProceduralGenerator.p1_word(),
-    ProceduralGenerator.p1_word(),
-    ProceduralGenerator.p2_adv("sub"),
-    ProceduralGenerator.p2_adv("mul"),
-    ProceduralGenerator.p2_adv("share"),
-    ProceduralGenerator.p2_adv("group"),
-    ProceduralGenerator.olympiad(),
-    ProceduralGenerator.shapes3d()
-  ];
-}
 
 function worksheetHTML(questions,includeAnswers){
   let html=`
@@ -1863,7 +2067,7 @@ function worksheetHTML(questions,includeAnswers){
         <div style="font-size:10pt">Furry Red Ball Math Explorer</div>
       </div>
       <div style="font-size:12pt;font-weight:900;white-space:nowrap">
-        得分 Score: ____ / ${questions.length===1?10:100}
+        得分 Score: ____ / ${questions.length*10}
       </div>
     </div>
     <div class="ws-meta-row">
@@ -1942,7 +2146,7 @@ function executePrintJob(){
   }else if(mode==="10mixed"){
     questions=mixedPrintQuestions();
   }else{
-    questions=Array.from({length:10},()=>makeQuestion(currentMod,p2Mode));
+    questions=sectionPrintQuestions(currentMod,p2Mode,10);
   }
   $("printWorksheetContainer").innerHTML=worksheetHTML(questions,$("chkIncludeAnswers").checked);
   closePrintModal();
