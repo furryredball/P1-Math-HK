@@ -12,7 +12,7 @@ JSC = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Help
 TEST_SCRIPT = f"""
 import {{ SKILL_CATALOG, generateForSkill, mixedPrintQuestions }} from "{REPO_ROOT}/src/generators/index.js";
 import {{ SHAPE_LIB, CONCEPT_ASKS }} from "{REPO_ROOT}/src/generators/shapes3d.js";
-import {{ createDefaultStats, migrateStats, recordAttempt, getWeakSkills, getTopMisconceptions }} from "{REPO_ROOT}/src/state/mastery.js";
+import {{ createDefaultStats, migrateStats, recordAttempt, getWeakSkills, getTopMisconceptions, getAccuracySummary, getMostMissedSkills }} from "{REPO_ROOT}/src/state/mastery.js";
 import {{ buildBeats, detectMisconception }} from "{REPO_ROOT}/src/tutor/engine.js";
 import {{ nextMissionQuestion, buildWeakSkillsWorksheet, drawUnseenForSkill, buildDistinctQuestions }} from "{REPO_ROOT}/src/tutor/adaptive.js";
 import {{ worksheetHTML }} from "{REPO_ROOT}/src/worksheets/print.js";
@@ -70,6 +70,14 @@ recordAttempt(stats, {{ skillId: "p2_sub", module: "p2_adv", isCorrect: false, u
 recordAttempt(stats, {{ skillId: "p2_sub", module: "p2_adv", isCorrect: false, unassisted: false, misconception: "reversed_ones_borrow" }});
 assert(stats.skills.p2_sub.tier === "practice", "should demote after 2 misses");
 assert(getTopMisconceptions(stats, 1)[0].id === "reversed_ones_borrow", "top misconception mismatch");
+
+// 4b. Verify Questions Done, Right/Wrong ratio & Most-Missed Question Types analytics
+const summary = getAccuracySummary(stats);
+assert(summary.questionsDone === 3 && summary.correct === 3 && summary.wrong === 2 && summary.totalAttempts === 5, "accuracy summary counts wrong");
+assert(summary.rightPct === 60 && summary.wrongPct === 40, "expected 60/40 right/wrong ratio");
+recordAttempt(stats, {{ skillId: "oly_sawing", module: "olympiad", isCorrect: false, unassisted: false }});
+const mostMissed = getMostMissedSkills(stats, 5);
+assert(mostMissed.length === 2 && mostMissed[0].skill.id === "p2_sub" && mostMissed[0].wrong === 2, "most missed ranking wrong");
 
 // 5. Verify misconception detector catches borrowing reversal
 const sampleBorrow = generateForSkill("p2_sub", "guided", true);

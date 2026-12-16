@@ -1,12 +1,13 @@
 import { SKILL_CATALOG, generateForSkill, mixedPrintQuestions } from "./generators/index.js";
 import {
   createDefaultStats,
+  getAccuracySummary,
+  getMostMissedSkills,
   getTopMisconceptions,
   recordAttempt
 } from "./state/mastery.js";
 import { persistStats, store, textFor } from "./state/store.js";
 import { sfx } from "./audio/sfx.js";
-import { onSpeakStateChange, speakText, stopSpeaking } from "./audio/narration.js";
 import { buildBeats, detectMisconception } from "./tutor/engine.js";
 import { buildDistinctQuestions, buildWeakSkillsWorksheet, nextMissionQuestion } from "./tutor/adaptive.js";
 import { burstSparkles, mascotMarkup, setMascotMood } from "./ui/mascot.js";
@@ -38,7 +39,6 @@ function syncTopBar() {
   $("progressDots").hidden = store.view !== "stage";
   $("brandMini").hidden = store.view === "stage";
   $("btnSound").textContent = store.stats.soundOn ? "🔔" : "🔕";
-  $("btnVoice").textContent = store.stats.voiceOn ? "🗣️" : "🔇";
   $("btnLang").textContent = {
     bilingual: "🌐 雙語",
     zh: "🇭🇰 繁中",
@@ -58,7 +58,6 @@ function syncTopBar() {
 }
 
 function showMap() {
-  stopSpeaking();
   dispose3D();
   detachInputKeys();
   clearSpotlight();
@@ -80,7 +79,6 @@ function startMission(skillId) {
 }
 
 function loadMissionQuestion() {
-  stopSpeaking();
   dispose3D();
   clearSpotlight();
 
@@ -98,13 +96,12 @@ function loadMissionQuestion() {
   renderStage();
 }
 
-function setMentorPrompt(zh, en, mood = "idle", autoSpeak = true) {
+function setMentorPrompt(zh, en, mood = "idle") {
   $("mentorPromptZh").textContent = zh;
   $("mentorPromptEn").textContent = en;
   $("mentorPromptZh").hidden = store.langMode === "en";
   $("mentorPromptEn").hidden = store.langMode === "zh";
   setMascotMood(mood);
-  if (autoSpeak) speakText(zh, en);
 }
 
 function updateEquationBanner(leftText, slotText = "?", solved = false) {
@@ -341,12 +338,44 @@ function closeModal(id) {
 
 function openParentModal() {
   const s = store.stats;
-  $("statCorrect").textContent = s.correct;
+  const summary = getAccuracySummary(s);
+  $("statDone").textContent = summary.questionsDone;
+  $("statRightWrong").textContent = `${summary.correct} ✓ / ${summary.wrong} ✗`;
+  $("statAccuracyRatio").textContent = summary.totalAttempts
+    ? `${summary.rightPct}% 對 · ${summary.wrongPct}% 錯 (${summary.totalAttempts} 次作答)`
+    : "--%";
+  $("ratioBarRight").style.width = `${summary.rightPct}%`;
+  $("ratioBarWrong").style.width = `${summary.wrongPct}%`;
   $("statUnassisted").textContent = s.unassisted;
-  $("statHints").textContent = s.hints;
-  $("statLogicRate").textContent = s.logicTotal ? Math.round((s.logicCorrect / s.logicTotal) * 100) + "%" : "--%";
-  $("statShapeRate").textContent = s.shapeTotal ? Math.round((s.shapeCorrect / s.shapeTotal) * 100) + "%" : "--%";
+  const logicPct = s.logicTotal ? Math.round((s.logicCorrect / s.logicTotal) * 100) + "%" : "--%";
+  const shapePct = s.shapeTotal ? Math.round((s.shapeCorrect / s.shapeTotal) * 100) + "%" : "--%";
+  $("statLogicShape").textContent = `${logicPct} / ${shapePct}`;
   $("storageNotice").hidden = store.storageAvailable;
+
+  const missedBox = $("mostMissedList");
+  missedBox.replaceChildren();
+  const mostMissed = getMostMissedSkills(s, 5);
+  if (!mostMissed.length) {
+    const empty = document.createElement("div");
+    empty.className = "mastery-row";
+    empty.style.color = "var(--text-muted)";
+    empty.textContent = textFor("暫未有答錯紀錄，表現好叻！", "No wrong answers recorded yet—great job!").replace("\n", " ");
+    missedBox.appendChild(empty);
+  } else {
+    mostMissed.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "missed-row";
+      row.innerHTML = `
+        <div class="missed-head">
+          <span>${item.skill.icon} ${item.skill.zh} · ${item.skill.en}</span>
+          <span class="missed-stat">錯 ${item.wrong} 次 / 共 ${item.attempts} 次 (${item.errorPct}%)</span>
+        </div>
+        <div class="error-meter" aria-hidden="true">
+          <div class="error-meter-fill" style="width:${item.errorPct}%"></div>
+        </div>`;
+      missedBox.appendChild(row);
+    });
+  }
 
   const matrix = $("masteryMatrix");
   matrix.replaceChildren();
@@ -392,12 +421,6 @@ function executePrintJob() {
 /* ==========================================================
    Bootstrap & Event Wiring
    ========================================================== */
-onSpeakStateChange(speaking => {
-  if (store.view === "stage" && !activeSolved) {
-    setMascotMood(speaking ? "speaking" : "idle");
-  }
-});
-
 $("btnBackMap").onclick = showMap;
 
 $("btnSound").onclick = () => {
@@ -407,29 +430,12 @@ $("btnSound").onclick = () => {
   if (store.stats.soundOn) sfx.pickup();
 };
 
-$("btnVoice").onclick = () => {
-  store.stats.voiceOn = !store.stats.voiceOn;
-  if (!store.stats.voiceOn) stopSpeaking();
-  persistStats();
-  syncTopBar();
-};
-
 $("btnLang").onclick = () => {
   const modes = ["bilingual", "zh", "en"];
   store.langMode = modes[(modes.indexOf(store.langMode) + 1) % modes.length];
   syncTopBar();
   if (store.view === "map") renderMissionMap($("mapView"), startMission);
   else renderStage();
-};
-
-$("btnSpeakZh").onclick = () => {
-  const b = activeBeats[store.currentBeatIndex];
-  if (b) speakText(b.zh, b.en, "zh-HK");
-};
-
-$("btnSpeakEn").onclick = () => {
-  const b = activeBeats[store.currentBeatIndex];
-  if (b) speakText(b.zh, b.en, "en-US");
 };
 
 wireParentGate($("btnParentGate"), openParentModal);

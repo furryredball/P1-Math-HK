@@ -30,7 +30,6 @@
 
       <div class="top-right">
         <button class="pill-btn icon-only" id="btnSound" title="Toggle sound effects" aria-label="Toggle sound effects">🔔</button>
-        <button class="pill-btn icon-only" id="btnVoice" title="Toggle auto voice narration" aria-label="Toggle auto voice narration">🗣️</button>
         <button class="pill-btn" id="btnLang">🌐 雙語</button>
         <div class="star-badge" aria-label="Earned stars">⭐ <span id="starScore">0</span></div>
         <button class="pill-btn parent-gate-btn" id="btnParentGate" title="Hold 1.2s for Parent Report & Worksheets">
@@ -50,10 +49,6 @@
         <div class="mentor-copy">
           <div class="mentor-prompt-zh" id="mentorPromptZh"></div>
           <div class="mentor-prompt-en" id="mentorPromptEn"></div>
-        </div>
-        <div class="mentor-actions">
-          <button class="tts-btn" id="btnSpeakZh" title="粵語朗讀">🔊 粵</button>
-          <button class="tts-btn" id="btnSpeakEn" title="Read in English">🔊 EN</button>
         </div>
       </section>
 
@@ -79,26 +74,33 @@
 
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-title">答對題數 · Solved</div>
-          <div class="stat-val" id="statCorrect">0</div>
+          <div class="stat-title">已完成題數 · Questions Done</div>
+          <div class="stat-val" id="statDone">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">答對 / 答錯 · Right / Wrong</div>
+          <div class="stat-val" id="statRightWrong">0 / 0</div>
+        </div>
+        <div class="stat-card" style="grid-column:1/-1">
+          <div class="stat-title">對錯比例 · Right vs. Wrong Ratio</div>
+          <div class="stat-val" id="statAccuracyRatio">--%</div>
+          <div class="ratio-bar" aria-hidden="true">
+            <div class="ratio-fill-right" id="ratioBarRight" style="width:0%"></div>
+            <div class="ratio-fill-wrong" id="ratioBarWrong" style="width:0%"></div>
+          </div>
         </div>
         <div class="stat-card">
           <div class="stat-title">獨立完成 · Unassisted</div>
           <div class="stat-val" id="statUnassisted">0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-title">推理準確率 · Reasoning</div>
-          <div class="stat-val" id="statLogicRate">--%</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-title">3D 立體準確率 · 3D Shapes</div>
-          <div class="stat-val" id="statShapeRate">--%</div>
-        </div>
-        <div class="stat-card" style="grid-column:1/-1">
-          <div class="stat-title">答錯後提示次數 · Guided Nudges</div>
-          <div class="stat-val" id="statHints">0</div>
+          <div class="stat-title">推理 / 3D 準確率 · Logic / 3D</div>
+          <div class="stat-val" id="statLogicShape">--% / --%</div>
         </div>
       </div>
+
+      <h3 style="margin-top:14px;font-size:0.96rem;color:var(--redball-dark)">⚠️ 較常答錯題型 · Most-Missed Question Types</h3>
+      <div class="missed-list" id="mostMissedList"></div>
 
       <h3 style="margin-top:14px;font-size:0.96rem;color:var(--primary-green-dark)">🔍 常見概念盲點 · Misconceptions Spotted</h3>
       <pre id="misconceptionSummary" style="white-space:pre-wrap;font-family:inherit;font-size:0.86rem;color:var(--warm-grey);background:#fff;padding:10px 12px;border-radius:12px;border:1.5px solid var(--warm-grey-light);margin-top:6px"></pre>

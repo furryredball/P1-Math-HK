@@ -21,9 +21,9 @@ Zero-build static web app using native ES Modules (`index.html`, `styles/`, `src
 - **Kid-first "Sunlit Playroom" UI** — glare-free alabaster paper canvas, translucent frosted top bar, 56px+ tactile touch targets, fluid pointer drag with momentum projection & rubber-banding, and an on-screen number pad so tablet keyboards never cover the workspace.
 - **Guided Socratic beats & spotlighting** — new or tricky skills start with short interactive discovery beats and UI spotlights before fading into independent practice and fluent mental-math challenges.
 - **No-repeat question cycle** — each skill avoids repeating questions across practice sessions (`localStorage` key `redball_seen_v1`), and printed worksheets always contain distinct questions.
-- **Procedural Web Audio SFX & bilingual narration** — zero-asset tactile sound effects plus Cantonese (`zh-HK`) and English Web Speech narration.
+- **Procedural Web Audio SFX** — lightweight, zero-asset tactile sound effects (with a mute toggle in the top bar).
 - **Interactive 3D raycast counting** — tap faces, curved surfaces, straight edges, or vertices on rotatable three.js solids to mark and count them with rising musical tones.
-- **Parent Gate & Diagnostics** — 1.2s press-and-hold Parent Hub with a 16-skill Mastery Matrix (`redball_stats_v6`, auto-migrated from `redball_stats_v5`), misconception tracking, and 1-click **Targeted Weak-Skill 10-Question A4 Worksheet** printing with worked answer keys.
+- **Parent Gate & Analytics** — 1.2s press-and-hold Parent Hub with total questions done, right/wrong ratio bar, most-missed question types ranking, 16-skill Mastery Matrix (`redball_stats_v6`, auto-migrated from `redball_stats_v5`), misconception tracking, and 1-click **Targeted Weak-Skill 10-Question A4 Worksheet** printing with worked answer keys.
 
 ## Local development
 

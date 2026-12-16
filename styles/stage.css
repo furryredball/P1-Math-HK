@@ -869,6 +869,71 @@
   color: var(--text-main);
 }
 
+.ratio-bar {
+  margin-top: 8px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--canvas-subtle);
+  overflow: hidden;
+  display: flex;
+}
+
+.ratio-fill-right {
+  background: var(--primary-green);
+  transition: width 240ms ease;
+}
+
+.ratio-fill-wrong {
+  background: var(--redball-color);
+  transition: width 240ms ease;
+}
+
+.missed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.missed-row {
+  background: var(--redball-light);
+  border: 1px solid rgba(255, 79, 79, 0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.missed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.missed-stat {
+  color: var(--redball-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.error-meter {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 79, 79, 0.16);
+  overflow: hidden;
+}
+
+.error-meter-fill {
+  height: 100%;
+  background: var(--redball-color);
+  border-radius: var(--radius-pill);
+}
+
 .mastery-matrix {
   display: flex;
   flex-direction: column;

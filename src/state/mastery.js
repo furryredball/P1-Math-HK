@@ -15,6 +15,7 @@ function defaultSkillRecord() {
   return {
     attempts: 0,
     correct: 0,
+    wrong: 0,
     unassistedStreak: 0,
     missStreak: 0,
     tier: "guided", // guided -> practice -> fluent
@@ -29,7 +30,9 @@ export function createDefaultStats() {
   return {
     version: 6,
     stars: 0,
+    questionsDone: 0,
     correct: 0,
+    wrong: 0,
     unassisted: 0,
     logicTotal: 0,
     logicCorrect: 0,
@@ -37,7 +40,6 @@ export function createDefaultStats() {
     shapeTotal: 0,
     shapeCorrect: 0,
     soundOn: true,
-    voiceOn: true,
     skills
   };
 }
@@ -53,8 +55,9 @@ export function migrateStats(rawV6, rawV5) {
   for (const k of ["stars", "correct", "unassisted", "logicTotal", "logicCorrect", "hints", "shapeTotal", "shapeCorrect"]) {
     clean[k] = safeNonNeg(src[k], 0);
   }
+  clean.questionsDone = safeNonNeg(src.questionsDone, clean.correct);
+  clean.wrong = safeNonNeg(src.wrong, clean.hints);
   if (typeof src.soundOn === "boolean") clean.soundOn = src.soundOn;
-  if (typeof src.voiceOn === "boolean") clean.voiceOn = src.voiceOn;
 
   if (src.skills && typeof src.skills === "object") {
     for (const s of SKILL_CATALOG) {
@@ -63,6 +66,7 @@ export function migrateStats(rawV6, rawV5) {
       const rec = clean.skills[s.id];
       rec.attempts = safeNonNeg(saved.attempts);
       rec.correct = safeNonNeg(saved.correct);
+      rec.wrong = safeNonNeg(saved.wrong, Math.max(0, rec.attempts - rec.correct));
       rec.unassistedStreak = safeNonNeg(saved.unassistedStreak);
       rec.missStreak = safeNonNeg(saved.missStreak);
       rec.stars = Math.min(3, safeNonNeg(saved.stars));
@@ -116,6 +120,7 @@ export function recordAttempt(stats, { skillId, module, isCorrect, unassisted, m
     rec.correct++;
     rec.missStreak = 0;
     stats.correct++;
+    stats.questionsDone = safeNonNeg(stats.questionsDone, 0) + 1;
     stats.stars += unassisted && rec.tier === "fluent" ? 2 : 1;
     if (unassisted) {
       stats.unassisted++;
@@ -137,6 +142,8 @@ export function recordAttempt(stats, { skillId, module, isCorrect, unassisted, m
       rec.stars = 3;
     }
   } else {
+    rec.wrong = safeNonNeg(rec.wrong, 0) + 1;
+    stats.wrong = safeNonNeg(stats.wrong, 0) + 1;
     stats.hints++;
     rec.unassistedStreak = 0;
     rec.missStreak++;
@@ -150,6 +157,30 @@ export function recordAttempt(stats, { skillId, module, isCorrect, unassisted, m
     }
   }
   return rec;
+}
+
+export function getAccuracySummary(stats) {
+  const correct = safeNonNeg(stats.correct, 0);
+  const wrong = safeNonNeg(stats.wrong, safeNonNeg(stats.hints, 0));
+  const totalAttempts = correct + wrong;
+  const questionsDone = safeNonNeg(stats.questionsDone, correct);
+  const rightPct = totalAttempts > 0 ? Math.round((correct / totalAttempts) * 100) : 0;
+  const wrongPct = totalAttempts > 0 ? 100 - rightPct : 0;
+  return { questionsDone, correct, wrong, totalAttempts, rightPct, wrongPct };
+}
+
+export function getMostMissedSkills(stats, limit = 5) {
+  return SKILL_CATALOG
+    .map(skill => {
+      const rec = stats.skills[skill.id] || defaultSkillRecord();
+      const wrong = safeNonNeg(rec.wrong, Math.max(0, rec.attempts - rec.correct));
+      const attempts = Math.max(rec.attempts, rec.correct + wrong);
+      const errorPct = attempts > 0 ? Math.round((wrong / attempts) * 100) : 0;
+      return { skill, wrong, correct: rec.correct, attempts, errorPct };
+    })
+    .filter(item => item.wrong > 0)
+    .sort((a, b) => b.wrong - a.wrong || b.errorPct - a.errorPct)
+    .slice(0, limit);
 }
 
 export function getWeakSkills(stats, limit = 5) {
