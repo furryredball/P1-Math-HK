@@ -8,7 +8,7 @@ import { persistStats, store, textFor } from "./state/store.js";
 import { sfx } from "./audio/sfx.js";
 import { onSpeakStateChange, speakText, stopSpeaking } from "./audio/narration.js";
 import { buildBeats, detectMisconception } from "./tutor/engine.js";
-import { buildWeakSkillsWorksheet, nextMissionQuestion } from "./tutor/adaptive.js";
+import { buildDistinctQuestions, buildWeakSkillsWorksheet, nextMissionQuestion } from "./tutor/adaptive.js";
 import { burstSparkles, mascotMarkup, setMascotMood } from "./ui/mascot.js";
 import { applySpotlight, clearSpotlight } from "./ui/spotlight.js";
 import { detachInputKeys, renderChoiceDock, renderNextBanner, renderNumpad } from "./ui/numpad.js";
@@ -380,7 +380,7 @@ function executePrintJob() {
   } else if (mode === "weak") {
     questions = buildWeakSkillsWorksheet(store.stats, 10);
   } else if (mode === "10topic") {
-    questions = Array.from({ length: 10 }, () => generateForSkill(store.activeSkillId, "practice"));
+    questions = buildDistinctQuestions([store.activeSkillId], 10);
   } else {
     questions = mixedPrintQuestions();
   }

@@ -54,16 +54,30 @@ export function generateForSkill(skillId, tier = "practice", sample = false) {
 }
 
 export function mixedPrintQuestions() {
-  return [
-    generateForSkill("p1_make10"),
-    generateForSkill("p1_break10"),
-    generateForSkill("word_comparison"),
-    generateForSkill("word_money"),
-    generateForSkill("p2_sub"),
-    generateForSkill("p2_mul"),
-    generateForSkill("p2_share"),
-    generateForSkill("p2_group"),
-    generateOlympiad(),
-    generateShapes3D()
+  const plan = [
+    "p1_make10",
+    "p1_break10",
+    "word_comparison",
+    "word_money",
+    "p2_sub",
+    "p2_mul",
+    "p2_share",
+    "p2_group",
+    "oly_queue",
+    "shape_count"
   ];
+  const seen = new Set();
+  const out = [];
+  for (const id of plan) {
+    for (let tries = 0; tries < 20; tries++) {
+      const q = generateForSkill(id, "practice");
+      const sig = `${q.skillId}::${q.zh}`;
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        out.push(q);
+        break;
+      }
+    }
+  }
+  return out;
 }

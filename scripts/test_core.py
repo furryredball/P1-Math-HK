@@ -14,7 +14,7 @@ import {{ SKILL_CATALOG, generateForSkill, mixedPrintQuestions }} from "{REPO_RO
 import {{ SHAPE_LIB, CONCEPT_ASKS }} from "{REPO_ROOT}/src/generators/shapes3d.js";
 import {{ createDefaultStats, migrateStats, recordAttempt, getWeakSkills, getTopMisconceptions }} from "{REPO_ROOT}/src/state/mastery.js";
 import {{ buildBeats, detectMisconception }} from "{REPO_ROOT}/src/tutor/engine.js";
-import {{ nextMissionQuestion, buildWeakSkillsWorksheet }} from "{REPO_ROOT}/src/tutor/adaptive.js";
+import {{ nextMissionQuestion, buildWeakSkillsWorksheet, drawUnseenForSkill, buildDistinctQuestions }} from "{REPO_ROOT}/src/tutor/adaptive.js";
 import {{ worksheetHTML }} from "{REPO_ROOT}/src/worksheets/print.js";
 
 function assert(cond, msg) {{
@@ -77,11 +77,22 @@ assert(sampleBorrow.a === 53 && sampleBorrow.b === 29, "sample borrow should be 
 const misc = detectMisconception(sampleBorrow, sampleBorrow.swap);
 assert(misc && misc.id === "reversed_ones_borrow", "should detect reversed_ones_borrow");
 
-// 6. Verify adaptive mission & targeted weak-skill worksheet generation
-const next = nextMissionQuestion(stats, "p1_make10", 3);
+// 6. Verify adaptive mission, no-repeat cycle & distinct worksheet generation
+const memStorage = {{ _d: {{}}, getItem(k) {{ return this._d[k] ?? null; }}, setItem(k, v) {{ this._d[k] = String(v); }} }};
+const drawn = new Set();
+for (let i = 0; i < 6; i++) {{
+  const q = drawUnseenForSkill("shape_property", "practice", false, memStorage);
+  drawn.add(q.zh);
+}}
+assert(drawn.size === 6, "shape_property should deal all 6 distinct asks before repeating, got " + drawn.size);
+
+const next = nextMissionQuestion(stats, "p1_make10", 3, memStorage);
 assert(Boolean(next.question && next.tier), "nextMissionQuestion failed");
 const weakSheet = buildWeakSkillsWorksheet(stats, 10);
 assert(weakSheet.length === 10, "weak sheet must have 10 questions");
+assert(new Set(weakSheet.map(q => q.skillId + "::" + q.zh)).size === 10, "weak sheet must have distinct questions");
+const topicSheet = buildDistinctQuestions(["p1_make10"], 10);
+assert(topicSheet.length === 10 && new Set(topicSheet.map(q => q.zh)).size === 10, "topic sheet must have 10 distinct questions");
 const html = worksheetHTML(mixedPrintQuestions(), true);
 assert(html.includes("ws-answer-table") && html.includes("ws-header"), "worksheet HTML invalid");
 
