@@ -1,35 +1,65 @@
 :root {
-  /* Low-stimulation kid-friendly palette */
-  --primary-green: #529C47;
-  --primary-green-dark: #3f7a36;
-  --soft-mint: #88CB9D;
-  --soft-mint-light: #e3f3e8;
-  --warm-grey: #736D71;
-  --warm-grey-light: #e6e4e5;
-  --warm-cream: #FDEDE4;
-  --warm-cream-dark: #f5d8c8;
-  --card-bg: #FAF6F3;
-  --white: #ffffff;
-  --text-main: #3A3538;
-  --text-muted: #736D71;
-  --redball-color: #D94E4E;
-  --redball-dark: #b83b3b;
-  --redball-light: #FDE8E8;
-  --gold: #f59e0b;
-  --gold-light: #fef3c7;
-  --sky: #0284c7;
-  --sky-light: #e0f2fe;
-  --violet: #7c3aed;
-  --violet-light: #ede9fe;
+  /* ============================================================
+     "Sunlit Playroom" — Apple-inspired kid-friendly color system
+     High legibility, calm paper canvas, joyful semantic toys
+     ============================================================ */
 
-  /* Ergonomics & physics */
+  /* Surfaces & Materials */
+  --canvas-bg: #F8F7F4;           /* Warm Alabaster paper — reduces glare vs. pure white */
+  --canvas-subtle: #EFECE6;       /* Soft recessed wells (tracks, empty frames) */
+  --surface: #FFFFFF;             /* Crisp elevated stage & cards */
+  --surface-hairline: rgba(28, 25, 23, 0.08);
+  --surface-border: rgba(28, 25, 23, 0.12);
+  --chrome-glass: rgba(248, 247, 244, 0.76);
+  --chrome-edge: rgba(255, 255, 255, 0.72);
+
+  /* Ink Hierarchy (WCAG AAA on light surfaces) */
+  --text-main: #1C1917;           /* Deep Warm Charcoal */
+  --text-muted: #57534E;          /* Stone 600 — readable over paper & glass */
+  --text-subtle: #78716C;
+
+  /* Semantic Toy & Curriculum Accents */
+  --primary-green: #2EA043;       /* Meadow Green — primary CTA, success, 10-pack */
+  --primary-green-dark: #1F7A31;
+  --soft-mint: #6EE7A0;
+  --soft-mint-light: #E8F8EE;
+
+  --redball-color: #FF4F4F;       /* Iconic Furry Red Ball Coral */
+  --redball-dark: #D63031;
+  --redball-light: #FFF0F0;
+
+  --sky: #0A84FF;                 /* Apple System Cobalt — ten-rods, focus ring */
+  --sky-dark: #0060CC;
+  --sky-light: #E8F3FF;
+
+  --gold: #FF9500;                /* Apple Tangerine — ones cubes, stars, 3D marks */
+  --gold-dark: #CC7700;
+  --gold-light: #FFF5E5;
+
+  --violet: #8E5CF6;              /* Playful Grape — 3D Lab & special badges */
+  --violet-light: #F3EEFF;
+
+  /* Legacy aliases mapped to new tokens for compatibility */
+  --warm-cream: var(--canvas-bg);
+  --warm-cream-dark: #E5E0D8;
+  --warm-grey: var(--text-muted);
+  --warm-grey-light: #E5E2DC;
+  --card-bg: var(--surface);
+  --white: #FFFFFF;
+
+  /* Depth & Elevation (layered Apple shadows) */
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.05), 0 12px 32px -8px rgba(28, 25, 23, 0.09);
+  --shadow-float: 0 4px 12px rgba(28, 25, 23, 0.08), 0 20px 44px -12px rgba(28, 25, 23, 0.16);
+  --shadow-key: 0 3px 0 rgba(28, 25, 23, 0.11), 0 1px 2px rgba(28, 25, 23, 0.06);
+
+  /* Ergonomics, Typography & Motion */
   --hit-target-min: 56px;
-  --radius-toy: 20px;
+  --radius-card: 24px;
+  --radius-toy: 18px;
   --radius-pill: 999px;
-  --shadow-soft: 0 10px 28px -6px rgba(64, 60, 62, 0.12);
-  --shadow-toy: 0 5px 0 rgba(64, 60, 62, 0.14);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --font-main: 'Nunito', 'Chiron Hei HK', -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif;
+  --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Nunito", "PingFang HK", "Chiron Hei HK", sans-serif;
 }
 
 * {
@@ -44,9 +74,13 @@
 
 html, body {
   min-height: 100dvh;
-  background: var(--warm-cream);
+  background: var(--canvas-bg);
   color: var(--text-main);
   font-family: var(--font-main);
+  font-size: 100%;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -64,14 +98,33 @@ button:disabled {
 }
 
 button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
-  outline: 3px solid #1565c0;
+  outline: 3px solid var(--sky);
   outline-offset: 3px;
 }
 
+/* Accessibility: Reduced Motion, Transparency & High Contrast */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --chrome-glass: #FFFFFF;
+  }
+  .top-bar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --surface-hairline: rgba(28, 25, 23, 0.35);
+    --surface-border: rgba(28, 25, 23, 0.45);
+    --text-muted: #292524;
   }
 }
