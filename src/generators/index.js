@@ -1,8 +1,9 @@
-import { generateP1Num } from "./p1_num.js";
-import { generateP1Word } from "./p1_word.js";
-import { generateP2Adv } from "./p2_adv.js";
-import { generateOlympiad } from "./olympiad.js";
-import { generateShapes3D } from "./shapes3d.js";
+import { catalogP1Num, generateP1Num } from "./p1_num.js";
+import { catalogP1Word, generateP1Word } from "./p1_word.js";
+import { catalogP2Adv, generateP2Adv } from "./p2_adv.js";
+import { catalogOlympiad, generateOlympiad } from "./olympiad.js";
+import { catalogShapes3D, generateShapes3D } from "./shapes3d.js";
+import { pickOne } from "./utils.js";
 
 export const SKILL_CATALOG = [
   { id: "p1_make10", island: "make10", module: "p1_num", icon: "🔟", zh: "湊十加法", en: "Make-10 Addition" },
@@ -30,6 +31,28 @@ export const ISLANDS = [
   { id: "olympiad", theme: "gold", zh: "4. 🏆 奧數高峰", en: "Olympiad Peak" },
   { id: "shapes3d", theme: "violet", zh: "5. 3D 立體實驗室", en: "3D Shape Lab" }
 ];
+
+export function questionsForSkill(skillId, tier = "practice") {
+  switch (skillId) {
+    case "p1_make10": return catalogP1Num("make10", tier);
+    case "p1_break10": return catalogP1Num("break10", tier);
+    case "p1_missing": return catalogP1Num("missing", tier);
+    case "word_comparison": return catalogP1Word("comparison");
+    case "word_bus": return catalogP1Word("bus");
+    case "word_money": return catalogP1Word("money");
+    case "p2_sub": return catalogP2Adv("sub", tier);
+    case "p2_mul": return catalogP2Adv("mul", tier);
+    case "p2_share": return catalogP2Adv("share", tier);
+    case "p2_group": return catalogP2Adv("group", tier);
+    case "oly_queue": return catalogOlympiad("queue");
+    case "oly_sawing": return catalogOlympiad("sawing");
+    case "oly_age": return catalogOlympiad("age");
+    case "shape_count": return catalogShapes3D("count");
+    case "shape_everyday": return catalogShapes3D("everyday");
+    case "shape_property": return catalogShapes3D("property");
+    default: return catalogP1Num("make10", tier);
+  }
+}
 
 export function generateForSkill(skillId, tier = "practice", sample = false) {
   switch (skillId) {
@@ -69,15 +92,10 @@ export function mixedPrintQuestions() {
   const seen = new Set();
   const out = [];
   for (const id of plan) {
-    for (let tries = 0; tries < 20; tries++) {
-      const q = generateForSkill(id, "practice");
-      const sig = `${q.skillId}::${q.zh}`;
-      if (!seen.has(sig)) {
-        seen.add(sig);
-        out.push(q);
-        break;
-      }
-    }
+    const question = pickOne(questionsForSkill(id, "practice").filter(q => !seen.has(`${q.skillId}::${q.zh}`)));
+    if (!question) continue;
+    seen.add(`${question.skillId}::${question.zh}`);
+    out.push(question);
   }
   return out;
 }

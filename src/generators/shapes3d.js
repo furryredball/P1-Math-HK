@@ -69,33 +69,9 @@ export const CONCEPT_ASKS = [
   }
 ];
 
-export function generateShapes3D(kind = null) {
-  const mode = kind || pickOne(["count", "count", "everyday", "property"]);
-  if (mode === "property") {
-    const c = pickOne(CONCEPT_ASKS);
-    const keys = shuffleArray([c.key, ...shuffleArray(SHAPE_KEYS.filter(k => k !== c.key)).slice(0, 3)]);
-    return {
-      module: "shapes3d",
-      skillId: "shape_property",
-      inputType: "choice",
-      level: "3D 圖形概念 · Shape Properties",
-      zh: c.zh,
-      en: c.en,
-      ans: shapeName(c.key),
-      options: keys.map(shapeName),
-      helperType: "threejs-gallery",
-      galleryKeys: keys,
-      printOptions: true,
-      clueZh: c.clueZh,
-      clueEn: c.clueEn,
-      solutionZh: c.solutionZh,
-      solutionEn: c.solutionEn
-    };
-  }
-
-  const key = pickOne(SHAPE_KEYS);
+function shapeBase(key) {
   const s = SHAPE_LIB[key];
-  const base = {
+  return {
     module: "shapes3d",
     helperType: "threejs",
     shapeKey: key,
@@ -103,26 +79,53 @@ export function generateShapes3D(kind = null) {
     solutionZh: `${s.zh}有 ${s.flat} 個平面、${s.curved} 個曲面、${s.vertices} 個頂點和 ${s.edges} 條直棱。`,
     solutionEn: `A ${s.en.toLowerCase()} has ${s.flat} flat faces, ${s.curved} curved surfaces, ${s.vertices} vertices, and ${s.edges} straight edges.`
   };
+}
 
-  if (mode === "everyday") {
-    const item = k => `${SHAPE_LIB[k].itemZh}（${SHAPE_LIB[k].itemEn}）`;
-    return {
-      ...base,
-      skillId: "shape_everyday",
-      inputType: "choice",
-      level: "3D 圖形辨認 · Everyday Shapes",
-      zh: `哪件日常物件最接近「${s.zh}」？`,
-      en: `Which everyday object looks like a ${s.en.toLowerCase()}?`,
-      ans: item(key),
-      options: shuffleArray([item(key), ...shuffleArray(SHAPE_KEYS.filter(k => k !== key)).slice(0, 3).map(item)]),
-      clueZh: "轉動立體，比較平面、曲面同尖角。",
-      clueEn: "Rotate the solid and compare its flat faces, curves, and corners.",
-      solutionZh: `${s.zh}的例子是${s.itemZh}。${base.solutionZh}`,
-      solutionEn: `A ${s.itemEn} matches a ${s.en.toLowerCase()}. ${base.solutionEn}`
-    };
-  }
+function buildProperty(index) {
+  const c = CONCEPT_ASKS[index];
+  const keys = shuffleArray([c.key, ...shuffleArray(SHAPE_KEYS.filter(k => k !== c.key)).slice(0, 3)]);
+  return {
+    module: "shapes3d",
+    skillId: "shape_property",
+    inputType: "choice",
+    level: "3D 圖形概念 · Shape Properties",
+    zh: c.zh,
+    en: c.en,
+    ans: shapeName(c.key),
+    options: keys.map(shapeName),
+    helperType: "threejs-gallery",
+    galleryKeys: keys,
+    printOptions: true,
+    clueZh: c.clueZh,
+    clueEn: c.clueEn,
+    solutionZh: c.solutionZh,
+    solutionEn: c.solutionEn
+  };
+}
 
-  const countType = pickOne(["flat", "curved", "vertices", "edges"]);
+function buildEveryday(key) {
+  const s = SHAPE_LIB[key];
+  const base = shapeBase(key);
+  const item = k => `${SHAPE_LIB[k].itemZh}（${SHAPE_LIB[k].itemEn}）`;
+  return {
+    ...base,
+    skillId: "shape_everyday",
+    inputType: "choice",
+    level: "3D 圖形辨認 · Everyday Shapes",
+    zh: `哪件日常物件最接近「${s.zh}」？`,
+    en: `Which everyday object looks like a ${s.en.toLowerCase()}?`,
+    ans: item(key),
+    options: shuffleArray([item(key), ...shuffleArray(SHAPE_KEYS.filter(k => k !== key)).slice(0, 3).map(item)]),
+    clueZh: "轉動立體，比較平面、曲面同尖角。",
+    clueEn: "Rotate the solid and compare its flat faces, curves, and corners.",
+    solutionZh: `${s.zh}的例子是${s.itemZh}。${base.solutionZh}`,
+    solutionEn: `A ${s.itemEn} matches a ${s.en.toLowerCase()}. ${base.solutionEn}`
+  };
+}
+
+function buildCount(key, countType) {
+  const s = SHAPE_LIB[key];
+  const base = shapeBase(key);
   const labels = {
     flat: ["平面", "flat faces", "點按每個平面上色計數，再轉動睇背面！", "Tap each flat face to paint and count it; drag to spin!"],
     curved: ["曲面", "curved surfaces", "點按彎曲嘅表面計數！", "Tap the curved surface to count it!"],
@@ -141,4 +144,19 @@ export function generateShapes3D(kind = null) {
     clueZh: label[2],
     clueEn: label[3]
   }, s[countType], [s[countType] + 1, s[countType] - 1, s[countType] + 2, s[countType] - 2, 0]);
+}
+
+export function catalogShapes3D(kind) {
+  if (kind === "property") return CONCEPT_ASKS.map((_, index) => buildProperty(index));
+  if (kind === "everyday") return SHAPE_KEYS.map(key => buildEveryday(key));
+  const questions = [];
+  for (const key of SHAPE_KEYS) {
+    for (const countType of ["flat", "curved", "vertices", "edges"]) questions.push(buildCount(key, countType));
+  }
+  return questions;
+}
+
+export function generateShapes3D(kind = null) {
+  const mode = kind || pickOne(["count", "count", "everyday", "property"]);
+  return pickOne(catalogShapes3D(mode));
 }

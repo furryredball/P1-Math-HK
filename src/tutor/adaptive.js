@@ -1,9 +1,10 @@
-import { generateForSkill } from "../generators/index.js";
+import { generateForSkill, questionsForSkill } from "../generators/index.js";
 import { getWeakSkills } from "../state/mastery.js";
+import { pickOne, shuffleArray } from "../generators/utils.js";
 
 export const SEEN_KEY = "redball_seen_v1";
 
-function questionSignature(q) {
+export function questionSignature(q) {
   return `${q.skillId}::${q.zh}`;
 }
 
@@ -23,35 +24,40 @@ function saveSeen(seen, storage = globalThis.localStorage) {
   } catch {}
 }
 
+function remember(seen, skillId, signature, storage) {
+  if (!Array.isArray(seen[skillId])) seen[skillId] = [];
+  if (!seen[skillId].includes(signature)) seen[skillId].push(signature);
+  saveSeen(seen, storage);
+}
+
 /**
- * Draws an unseen question for a skill before repeating, persisting the cycle
- * in localStorage (`redball_seen_v1`) so reloads do not restart the cycle.
+ * Deals one question from the skill's finite catalog. A question is not
+ * dealt again until every other question in that catalog has been shown.
+ * The cycle is stored in localStorage (`redball_seen_v1`).
  */
 export function drawUnseenForSkill(skillId, tier = "practice", sample = false, storage = globalThis.localStorage) {
-  if (sample) return generateForSkill(skillId, tier, true);
   const seen = loadSeen(storage);
   const list = Array.isArray(seen[skillId]) ? seen[skillId] : [];
   const seenSet = new Set(list);
 
-  let chosen = null;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const q = generateForSkill(skillId, tier, false);
-    if (!seenSet.has(questionSignature(q))) {
-      chosen = q;
-      break;
+  if (sample) {
+    const sampleQuestion = generateForSkill(skillId, tier, true);
+    if (!seenSet.has(questionSignature(sampleQuestion))) {
+      remember(seen, skillId, questionSignature(sampleQuestion), storage);
+      return sampleQuestion;
     }
   }
 
-  if (!chosen) {
-    // Pool exhausted: start a fresh cycle
-    seen[skillId] = [];
-    chosen = generateForSkill(skillId, tier, false);
+  const catalog = questionsForSkill(skillId, tier);
+  const tierSignatures = new Set(catalog.map(questionSignature));
+  let remaining = catalog.filter(q => !seenSet.has(questionSignature(q)));
+  if (!remaining.length) {
+    seen[skillId] = list.filter(signature => !tierSignatures.has(signature));
+    remaining = catalog;
   }
 
-  const sig = questionSignature(chosen);
-  if (!Array.isArray(seen[skillId])) seen[skillId] = [];
-  if (!seen[skillId].includes(sig)) seen[skillId].push(sig);
-  saveSeen(seen, storage);
+  const chosen = pickOne(remaining);
+  remember(seen, skillId, questionSignature(chosen), storage);
   return chosen;
 }
 
@@ -74,17 +80,23 @@ export function nextMissionQuestion(stats, targetSkillId, missionIndex, storage 
 }
 
 export function buildDistinctQuestions(skillIds, count = 10) {
+  const pools = skillIds.map(skillId => shuffleArray(questionsForSkill(skillId, "practice")));
   const seen = new Set();
   const out = [];
-  let guard = 0;
-  while (out.length < count && guard < count * 30) {
-    const skillId = skillIds[guard % skillIds.length];
-    guard++;
-    const q = generateForSkill(skillId, "practice");
-    const sig = questionSignature(q);
-    if (!seen.has(sig)) {
-      seen.add(sig);
-      out.push(q);
+  let progressed = true;
+  while (out.length < count && progressed) {
+    progressed = false;
+    for (const pool of pools) {
+      while (pool.length) {
+        const question = pool.pop();
+        const signature = questionSignature(question);
+        if (seen.has(signature)) continue;
+        seen.add(signature);
+        out.push(question);
+        progressed = true;
+        break;
+      }
+      if (out.length >= count) break;
     }
   }
   return out;
