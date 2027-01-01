@@ -1,10 +1,6 @@
-import { numericQuestion, pickOne, randInt } from "./utils.js";
+import { numericQuestion, pickOne } from "./utils.js";
 
-export function generateP1Num(kind = null, tier = "practice") {
-  const type = kind || pickOne(["make10", "break10", "missing"]);
-  if (type === "make10") {
-    const a = tier === "guided" ? randInt(7, 9) : randInt(6, 9);
-    const b = randInt(11 - a, 9);
+function buildMake10(a, b) {
     const total = a + b;
     const need = 10 - a;
     return numericQuestion({
@@ -14,7 +10,7 @@ export function generateP1Num(kind = null, tier = "practice") {
       zh: `計算：${a} + ${b} = ?`,
       en: `Calculate: ${a} + ${b} = ?`,
       helperType: "tenframe",
-      kind: type,
+      kind: "make10",
       a,
       b,
       need,
@@ -24,11 +20,9 @@ export function generateP1Num(kind = null, tier = "practice") {
       solutionZh: `${a} 加 ${need} 湊成 10，剩低 ${b - need}，所以 10 + ${b - need} = ${total}。`,
       solutionEn: `Move ${need} to make 10, leaving ${b - need}. So 10 + ${b - need} = ${total}.`
     }, total, [total - 1, total + 1, total - 2]);
-  }
+}
 
-  if (type === "break10") {
-    const a = tier === "guided" ? randInt(11, 15) : randInt(11, 18);
-    const b = randInt(a - 9, 9);
+function buildBreak10(a, b) {
     const answer = a - b;
     return numericQuestion({
       module: "p1_num",
@@ -37,7 +31,7 @@ export function generateP1Num(kind = null, tier = "practice") {
       zh: `計算：${a} − ${b} = ?`,
       en: `Calculate: ${a} − ${b} = ?`,
       helperType: "tenframe",
-      kind: type,
+      kind: "break10",
       a,
       b,
       equationLeft: `${a} − ${b} =`,
@@ -46,10 +40,9 @@ export function generateP1Num(kind = null, tier = "practice") {
       solutionZh: `${a} = 10 + ${a - 10}。先算 10 − ${b} = ${10 - b}，再加 ${a - 10}，答案係 ${answer}。`,
       solutionEn: `Split ${a} into 10 and ${a - 10}. (10 − ${b}) + ${a - 10} = ${answer}.`
     }, answer, [answer + 1, answer - 1, 10 + b - (a - 10)]);
-  }
+}
 
-  const a = randInt(5, 9);
-  const missing = randInt(4, 9);
+function buildMissing(a, missing) {
   const total = a + missing;
   return numericQuestion({
     module: "p1_num",
@@ -67,4 +60,31 @@ export function generateP1Num(kind = null, tier = "practice") {
     solutionZh: `未知加數 = ${total} − ${a} = ${missing}。`,
     solutionEn: `The missing addend is ${total} − ${a} = ${missing}.`
   }, missing, [total + a, missing + 1, missing - 1]);
+}
+
+export function catalogP1Num(kind, tier = "practice") {
+  const questions = [];
+  if (kind === "make10") {
+    const start = tier === "guided" ? 7 : 6;
+    for (let a = start; a <= 9; a++) {
+      for (let b = 11 - a; b <= 9; b++) questions.push(buildMake10(a, b));
+    }
+    return questions;
+  }
+  if (kind === "break10") {
+    const end = tier === "guided" ? 15 : 18;
+    for (let a = 11; a <= end; a++) {
+      for (let b = a - 9; b <= 9; b++) questions.push(buildBreak10(a, b));
+    }
+    return questions;
+  }
+  for (let a = 5; a <= 9; a++) {
+    for (let missing = 4; missing <= 9; missing++) questions.push(buildMissing(a, missing));
+  }
+  return questions;
+}
+
+export function generateP1Num(kind = null, tier = "practice") {
+  const type = kind || pickOne(["make10", "break10", "missing"]);
+  return pickOne(catalogP1Num(type, tier));
 }

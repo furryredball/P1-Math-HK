@@ -2,6 +2,7 @@
 """Headless JavaScriptCore unit + fuzz test suite for P1-Math-HK core modules."""
 
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -111,7 +112,20 @@ with tempfile.NamedTemporaryFile("w", suffix=".mjs", delete=False) as f:
     f.write(TEST_SCRIPT)
     tmp_path = f.name
 
-res = subprocess.run([JSC, "-m", tmp_path], capture_output=True, text=True)
+if Path(JSC).exists():
+    command = [JSC, "-m", tmp_path]
+elif shutil.which("node"):
+    # JavaScriptCore's print() is console.log under Node.
+    Path(tmp_path).write_text(
+        "const print = console.log;\n" + Path(tmp_path).read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    command = ["node", tmp_path]
+else:
+    print("Need JavaScriptCore or Node to run scripts/test_core.py", file=sys.stderr)
+    sys.exit(1)
+
+res = subprocess.run(command, capture_output=True, text=True)
 if res.stdout:
     print(res.stdout.strip())
 if res.stderr:

@@ -20,7 +20,7 @@ Zero-build static web app using native ES Modules (`index.html`, `styles/`, `src
 
 - **Kid-first "Sunlit Playroom" UI** — glare-free alabaster paper canvas, translucent frosted top bar, 56px+ tactile touch targets, fluid pointer drag with momentum projection & rubber-banding, and an on-screen number pad so tablet keyboards never cover the workspace.
 - **Guided Socratic beats & spotlighting** — new or tricky skills start with short interactive discovery beats and UI spotlights before fading into independent practice and fluent mental-math challenges.
-- **No-repeat question cycle** — each skill avoids repeating questions across practice sessions (`localStorage` key `redball_seen_v1`), and printed worksheets always contain distinct questions.
+- **No-repeat question cycle** — each skill deals every question in its pool once before any repeat. The cycle is stored in this browser (`localStorage` key `redball_seen_v1`), so a reload continues it. Printed worksheets contain distinct questions, and a skill with fewer questions than the sheet prints short.
 - **Procedural Web Audio SFX** — lightweight, zero-asset tactile sound effects (with a mute toggle in the top bar).
 - **Interactive 3D raycast counting** — tap faces, curved surfaces, straight edges, or vertices on rotatable three.js solids to mark and count them with rising musical tones.
 - **Parent Gate & Analytics** — 1.2s press-and-hold Parent Hub with total questions done, right/wrong ratio bar, most-missed question types ranking, 16-skill Mastery Matrix (`redball_stats_v6`, auto-migrated from `redball_stats_v5`), misconception tracking, and 1-click **Targeted Weak-Skill 10-Question A4 Worksheet** printing with worked answer keys.
@@ -36,11 +36,15 @@ python3 -m http.server 8000
 
 ```bash
 python3 scripts/check_zh_hk.py
+node scripts/check_questions.mjs
 python3 scripts/test_core.py
 ```
 
 - `scripts/check_zh_hk.py` enforces Hong Kong Traditional Chinese (`Big5-HKSCS`) across all `.html`, `.md`, and `.js` files.
-- `scripts/test_core.py` fuzzes 1,200 generated questions, Socratic beats, misconception detection, `v5 → v6` mastery migration, no-repeat cycles, and duplicate-free worksheets in JavaScriptCore.
+- `scripts/check_questions.mjs` fails if a skill repeats a question before its pool is used up, if a reload forgets that cycle, or if a worksheet repeats a question.
+- `scripts/test_core.py` fuzzes 1,200 generated questions, Socratic beats, misconception detection, `v5 → v6` mastery migration, no-repeat cycles, and duplicate-free worksheets. It runs in JavaScriptCore when that runtime is present, otherwise in Node.
+
+GitHub Actions runs the same three commands on every push and pull request.
 
 ---
 
